@@ -1,0 +1,13 @@
+{
+  "priority": {
+    "ATTACK": 1,
+    "DEFEND": 2,
+    "MOVE_UP": 3,
+    "MOVE_DOWN": 3,
+    "MOVE_LEFT": 3,
+    "MOVE_RIGHT": 3,
+    "PASS": 4
+  },
+  "description": "액션 우선순위 (낮을수록 먼저 처리됨)"
+}
+

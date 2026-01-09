@@ -1,0 +1,35 @@
+{
+  "results": {
+    "WIN": {
+      "code": "WIN",
+      "score": 1.0,
+      "description": "승리"
+    },
+    "LOSE": {
+      "code": "LOSE",
+      "score": 0.0,
+      "description": "패배"
+    },
+    "DRAW": {
+      "code": "DRAW",
+      "score": 0.5,
+      "description": "무승부"
+    },
+    "TIMEOUT": {
+      "code": "TIMEOUT",
+      "score": 0.0,
+      "description": "시간 초과 (자동 패배)"
+    },
+    "ERROR": {
+      "code": "ERROR",
+      "score": 0.0,
+      "description": "실행 오류 (자동 패배)"
+    },
+    "INVALID_ACTION": {
+      "code": "INVALID_ACTION",
+      "score": 0.0,
+      "description": "유효하지 않은 액션 (자동 패배)"
+    }
+  }
+}
+

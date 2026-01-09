@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  server:
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    container_name: ai-contest-server
+    ports:
+      - "8000:8000"
+    environment:
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8000
+      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+    volumes:
+      - ../server/data:/app/data
+    networks:
+      - ai-contest-network
+    # TODO: Dockerfile 작성 필요
+
+  engine:
+    build:
+      context: ../engine
+      dockerfile: Dockerfile
+    container_name: ai-contest-engine
+    ports:
+      - "8001:8001"
+    environment:
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8001
+    volumes:
+      - ../engine/data:/app/data
+    networks:
+      - ai-contest-network
+    # TODO: Dockerfile 작성 필요
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: ai-contest-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000
+    networks:
+      - ai-contest-network
+    # TODO: Dockerfile 작성 필요 (nginx로 서빙하거나 vite dev 서버)
+
+networks:
+  ai-contest-network:
+    driver: bridge
+
+# TODO:
+# - 각 서비스의 Dockerfile 작성
+# - DB 서비스 추가 (PostgreSQL/MySQL)
+# - Redis 서비스 추가 (Job Queue용)
+# - nginx 서비스 추가 (프론트엔드 프로덕션 서빙)
+# - 헬스체크 설정
+# - 리소스 제한 설정
+

@@ -1,0 +1,33 @@
+{
+  "actions": {
+    "MOVE_UP": {
+      "code": "MOVE_UP",
+      "description": "위쪽으로 이동"
+    },
+    "MOVE_DOWN": {
+      "code": "MOVE_DOWN",
+      "description": "아래쪽으로 이동"
+    },
+    "MOVE_LEFT": {
+      "code": "MOVE_LEFT",
+      "description": "왼쪽으로 이동"
+    },
+    "MOVE_RIGHT": {
+      "code": "MOVE_RIGHT",
+      "description": "오른쪽으로 이동"
+    },
+    "ATTACK": {
+      "code": "ATTACK",
+      "description": "공격"
+    },
+    "DEFEND": {
+      "code": "DEFEND",
+      "description": "방어"
+    },
+    "PASS": {
+      "code": "PASS",
+      "description": "턴 패스"
+    }
+  }
+}
+
