@@ -31,49 +31,47 @@ ai-game-contest/
 - **역할**: 사용자 인터페이스, 대시보드, 리플레이 뷰어
 - **포트**: 5173 (기본값)
 
-## 로컬 실행 방법
+## 로컬 실행 방법 (MVP)
+
+**주의**: MVP는 JSON 파일 기반으로 동작합니다. PostgreSQL 설정 불필요!
 
 ### 사전 요구사항
 - Python 3.11+
 - Node.js 18+
-- (선택) Docker & Docker Compose
 
-### 1. Server 실행 (PostgreSQL)
+### 실행 순서
+
+#### 1. Server 실행
 
 ```bash
-# 1. PostgreSQL 설치 및 DB 생성 (한 번만)
-sudo -u postgres psql
-CREATE DATABASE aicontest;
-CREATE USER aicontest_user WITH PASSWORD 'password';
-GRANT ALL PRIVILEGES ON DATABASE aicontest TO aicontest_user;
-\q
-
-# 2. 환경 설정
 cd server
-cat > .env << 'EOF'
-DATABASE_TYPE=postgresql
-DATABASE_URL=postgresql://aicontest_user:password@localhost:5432/aicontest
-SESSION_SECRET_KEY=$(openssl rand -hex 32)
-EOF
-
-# 3. 실행
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
-자세한 내용: [server/README.md](server/README.md) | [server/MIGRATION_GUIDE.md](server/MIGRATION_GUIDE.md)
+Server: http://127.0.0.1:8000
+API Docs: http://127.0.0.1:8000/docs
 
-### 2. Engine 실행
+#### 2. Engine API 실행 (별도 터미널)
 
 ```bash
 cd engine
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8001
+python -m uvicorn app.main:app --reload --port 8001
 ```
 
-자세한 내용: [engine/README.md](engine/README.md)
+Engine: http://127.0.0.1:8001
 
-### 3. Frontend 실행
+#### 3. Engine Worker 실행 (별도 터미널)
+
+```bash
+cd engine
+python -m app.worker.loop
+```
+
+Worker가 1초마다 job을 처리합니다.
+
+#### 4. Frontend 실행 (별도 터미널)
 
 ```bash
 cd frontend
@@ -81,7 +79,20 @@ npm install
 npm run dev
 ```
 
-자세한 내용: [frontend/README.md](frontend/README.md)
+Frontend: http://127.0.0.1:5173
+
+**로그인**: admin / admin
+
+### MVP 사용 시나리오
+
+1. 브라우저에서 http://127.0.0.1:5173 접속
+2. admin/admin으로 로그인
+3. `/submissions`에서 main.py 또는 main.cpp 업로드
+4. Engine worker가 자동으로 job 처리 (콘솔 확인)
+5. `/dashboard`에서 게임 결과 확인
+6. "리플레이 보기"를 클릭하여 replay.jsonl 확인
+
+자세한 내용: [server/README.md](server/README.md) | [engine/README.md](engine/README.md) | [frontend/README.md](frontend/README.md)
 
 ### Docker Compose로 전체 실행 (TODO)
 

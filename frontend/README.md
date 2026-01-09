@@ -15,6 +15,8 @@ React + Vite + TypeScript로 구축된 프론트엔드입니다.
 
 ```bash
 npm install
+# react-router-dom이 없다면:
+npm install react-router-dom
 ```
 
 ### 2. 개발 서버 실행
@@ -23,7 +25,12 @@ npm install
 npm run dev
 ```
 
-브라우저에서 http://localhost:5173 접속
+브라우저에서 http://localhost:5173 또는 http://127.0.0.1:5173 접속
+
+### 3. 로그인
+
+- 사용자명: `admin`
+- 비밀번호: `admin`
 
 ### 3. 프로덕션 빌드
 

@@ -24,7 +24,7 @@
 pip install -r requirements.txt
 ```
 
-### 2. 서버 실행
+### 2. Engine API 서버 실행
 
 ```bash
 # 개발 모드
@@ -33,6 +33,15 @@ uvicorn app.main:app --reload --port 8001
 # 또는
 python -m uvicorn app.main:app --reload --port 8001
 ```
+
+### 3. Worker 실행 (별도 터미널)
+
+```bash
+# Worker 루프 실행
+python -m app.worker.loop
+```
+
+Worker는 1초마다 server에서 job을 가져와서 처리합니다.
 
 ### 3. 로컬 테스트 (더미 job 실행)
 

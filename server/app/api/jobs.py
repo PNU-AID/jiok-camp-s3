@@ -1,64 +1,94 @@
 """
-Job Queue API (스텁)
-Engine 서버와 통신하기 위한 작업 큐 관리
-TODO: Redis + Celery 또는 RabbitMQ 구현
+Job Queue API (Engine 전용, MVP)
 """
-from fastapi import APIRouter, HTTPException
-from typing import List
-from app.schemas.dto import JobInfo
+from fastapi import APIRouter, HTTPException, Header, UploadFile, File, Form
+from typing import Optional
+from datetime import datetime
+import os
+import aiofiles
+from app.storage.json_db import db
 
 router = APIRouter()
 
+ENGINE_TOKEN = "dev-engine-token"
 
-@router.get("", response_model=List[JobInfo])
-async def list_jobs():
-    """
-    작업 목록 조회 (스텁)
-    TODO: 실제 Job Queue에서 조회
-    """
-    return [
-        JobInfo(
-            id="job-001",
-            type="match",
-            status="completed",
-            submission_ids=["sub-001", "sub-002"],
-            created_at="2026-01-08T10:00:00Z",
-            completed_at="2026-01-08T10:05:00Z"
-        ),
-        JobInfo(
-            id="job-002",
-            type="match",
-            status="running",
-            submission_ids=["sub-001", "sub-003"],
-            created_at="2026-01-08T11:00:00Z"
-        ),
-    ]
+def verify_engine_token(x_engine_token: Optional[str] = Header(None)):
+    """Engine 토큰 검증"""
+    if x_engine_token != ENGINE_TOKEN:
+        raise HTTPException(status_code=403, detail="Invalid engine token")
 
-
-@router.post("/{job_id}/claim")
-async def claim_job(job_id: str):
-    """
-    작업 할당 (Engine이 호출) (스텁)
-    TODO: Job을 Engine에 할당하고 상태 업데이트
-    """
-    # TODO: 실제 Job Queue에서 작업 할당
+@router.post("/claim")
+async def claim_job(x_engine_token: Optional[str] = Header(None)):
+    """Job 가져오기 (Engine 전용)"""
+    verify_engine_token(x_engine_token)
+    
+    # PENDING 상태 job 찾기
+    jobs = db.find_many("jobs.json", status="PENDING")
+    if not jobs:
+        return {"job": None}
+    
+    # 첫 번째 job claim
+    job = jobs[0]
+    db.update("jobs.json", job["id"], {
+        "status": "RUNNING",
+        "started_at": datetime.utcnow().isoformat(),
+        "lease_owner": "engine-worker"
+    })
+    
+    # 제출 정보 포함
+    submission = db.find_one("submissions.json", id=job["submission_id"])
+    
     return {
-        "success": True,
-        "job_id": job_id,
-        "message": "Job claimed"
+        "job": {
+            "id": job["id"],
+            "type": job["type"],
+            "submission_id": job["submission_id"],
+            "seed": job["seed"],
+            "file_path": submission.get("file_path") if submission else None,
+            "language": submission.get("language") if submission else None
+        }
     }
-
 
 @router.post("/{job_id}/complete")
-async def complete_job(job_id: str):
-    """
-    작업 완료 (Engine이 호출) (스텁)
-    TODO: 작업 완료 처리 및 결과 저장
-    """
-    # TODO: 결과 저장 및 리더보드 업데이트
-    return {
-        "success": True,
+async def complete_job(
+    job_id: int,
+    result: str = Form(...),
+    turns: int = Form(...),
+    replay: UploadFile = File(...),
+    x_engine_token: Optional[str] = Header(None)
+):
+    """Job 완료 (Engine 전용)"""
+    verify_engine_token(x_engine_token)
+    
+    # Job 확인
+    job = db.find_one("jobs.json", id=job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    # Replay 저장 (MVP: game_id == job_id)
+    game_id = job_id
+    replay_dir = f"./data/replays/game_{game_id}"
+    os.makedirs(replay_dir, exist_ok=True)
+    
+    replay_path = os.path.join(replay_dir, "replay.jsonl")
+    content = await replay.read()
+    
+    async with aiofiles.open(replay_path, "wb") as f:
+        await f.write(content)
+    
+    # Game 기록 생성
+    game = db.insert("games.json", {
         "job_id": job_id,
-        "message": "Job completed"
-    }
-
+        "submission_id": job["submission_id"],
+        "result": result,
+        "turns": turns,
+        "replay_path": replay_path
+    })
+    
+    # Job 완료
+    db.update("jobs.json", job_id, {
+        "status": "DONE",
+        "finished_at": datetime.utcnow().isoformat()
+    })
+    
+    return {"success": True, "game_id": game["id"]}

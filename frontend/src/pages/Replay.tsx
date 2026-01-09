@@ -1,15 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
-import Card from '../components/Card'
-import Viewer from '../replay/Viewer'
-import { getReplayMetadata, downloadReplay } from '../api/replays'
-import { parseReplay } from '../replay/parser'
 
 export default function Replay() {
   const { gameId } = useParams<{ gameId: string }>()
-  const [metadata, setMetadata] = useState<any>(null)
-  const [events, setEvents] = useState<any[]>([])
+  const [replayContent, setReplayContent] = useState('')
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (gameId) {
@@ -19,14 +15,18 @@ export default function Replay() {
 
   const loadReplay = async (id: string) => {
     try {
-      const meta = await getReplayMetadata(id)
-      setMetadata(meta)
+      const response = await fetch(`/api/replays/${id}`, {
+        credentials: 'include',
+      })
 
-      const replayData = await downloadReplay(id)
-      const parsed = parseReplay(replayData)
-      setEvents(parsed)
+      if (response.ok) {
+        const text = await response.text()
+        setReplayContent(text)
+      } else {
+        setError('리플레이를 불러오지 못했습니다.')
+      }
     } catch (err) {
-      console.error('Failed to load replay:', err)
+      setError('리플레이를 불러오지 못했습니다: ' + (err as Error).message)
     } finally {
       setLoading(false)
     }
@@ -36,24 +36,20 @@ export default function Replay() {
     return <div>로딩 중...</div>
   }
 
+  if (error) {
+    return <div className="error">{error}</div>
+  }
+
   return (
     <div className="replay-page">
-      <h1>리플레이: {gameId}</h1>
+      <h1>리플레이: Game {gameId}</h1>
 
-      {metadata && (
-        <Card title="게임 정보">
-          <div className="replay-info">
-            <div>승자: Player {metadata.winner}</div>
-            <div>총 턴: {metadata.total_turns}</div>
-            <div>플레이어: {metadata.players.map((p: any) => p.name).join(' vs ')}</div>
-          </div>
-        </Card>
-      )}
-
-      <Card title="리플레이 뷰어">
-        <Viewer events={events} />
-      </Card>
+      <div className="card">
+        <div className="card-header">replay.jsonl</div>
+        <div className="card-body">
+          <pre className="replay-content">{replayContent}</pre>
+        </div>
+      </div>
     </div>
   )
 }
-
