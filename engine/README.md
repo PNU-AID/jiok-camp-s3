@@ -1,116 +1,123 @@
-# Engine - 시뮬레이션/채점 서버
+# Engine - 게임 시뮬레이션 서버
 
-## 개요
-제출된 코드를 빌드/실행하고 게임을 시뮬레이션하여 결과를 생성하는 엔진 서버입니다.
+게임 진행 및 채점을 담당하는 엔진 컴포넌트입니다.
 
-## 주요 기능
-- Python/C++ 코드 빌드
-- 에이전트 프로세스 실행 및 통신 (STDIO v1.2 프로토콜)
-- 게임 시뮬레이션 및 규칙 적용
-- 리플레이 생성 (JSONL 형식)
-- Job Queue에서 작업 가져오기 (worker)
-
-## 기술 스택
-- Python 3.11+
-- FastAPI
-- subprocess (프로세스 실행)
-- asyncio (비동기 처리)
-
-## 실행 방법
-
-### 1. 의존성 설치
-
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Engine API 서버 실행
-
-```bash
-# 개발 모드
-uvicorn app.main:app --reload --port 8001
-
-# 또는
-python -m uvicorn app.main:app --reload --port 8001
-```
-
-### 3. Worker 실행 (별도 터미널)
-
-```bash
-# Worker 루프 실행
-python -m app.worker.loop
-```
-
-Worker는 1초마다 server에서 job을 가져와서 처리합니다.
-
-### 3. 로컬 테스트 (더미 job 실행)
-
-```python
-from app.game.mapgen import generate_map
-from app.game.replay import ReplayWriter
-
-# 맵 생성 테스트
-game_map = generate_map(width=10, height=10)
-print(game_map)
-
-# TODO: 실제 duel 실행 테스트
-```
-
-## 프로젝트 구조
+## 구조
 
 ```
 engine/
-├─ app/
-│   ├─ main.py              # FastAPI 엔트리포인트
-│   ├─ settings.py          # 설정
-│   ├─ api/
-│   │   └─ health.py        # Health check
-│   ├─ builder/             # 코드 빌드
-│   │   ├─ python.py
-│   │   └─ cpp.py
-│   ├─ runner/              # 프로세스 실행
-│   │   ├─ process.py       # subprocess 유틸
-│   │   └─ duel.py          # 1v1 대결 실행
-│   ├─ game/                # 게임 로직
-│   │   ├─ mapgen.py        # 맵 생성
-│   │   ├─ rules.py         # 게임 규칙
-│   │   ├─ protocol.py      # STDIO 프로토콜
-│   │   └─ replay.py        # 리플레이 작성
-│   ├─ worker/              # Job Queue worker
-│   │   └─ loop.py
-│   └─ storage/             # 파일 저장
-│       └─ files.py
-├─ tests/
-└─ data/                    # 런타임 데이터 (gitignore)
-    └─ workdir/
+├── app/
+│   ├── game/              # 게임 엔진 코어
+│   │   ├── world.py       # 맵 생성, 게임 로직
+│   │   ├── runner.py      # AI 프로세스 실행
+│   │   ├── protocol.py    # STDIO v1.2 통신
+│   │   ├── replay.py      # Replay JSONL 작성
+│   │   └── engine_core.py # 메인 게임 루프
+│   ├── sample_ai/         # 샘플 AI
+│   │   ├── main.py        # 기본 (STAY)
+│   │   ├── random_walk.py # 랜덤 이동
+│   │   └── goal_seeker.py # 골 탐색 (BFS)
+│   └── worker/
+│       └── loop.py        # Worker 루프
+├── data/                  # 런타임 데이터
+│   ├── replays/          # 리플레이 파일
+│   ├── logs/             # AI stderr 로그
+│   └── workdir/          # 임시 작업 디렉토리
+├── test_local_game.py    # 로컬 테스트 스크립트
+└── README.md
 ```
 
-## 제출 실행 규칙
+## 실행 방법
 
-### Python
+### 1. 로컬 게임 테스트 (샘플 AI)
+
 ```bash
-python3 main.py
+cd engine
+python test_local_game.py
 ```
 
-### C++
+`goal_seeker.py` vs `random_walk.py` 대결을 실행하고 결과를 출력합니다.
+
+### 2. Worker 실행 (Server 연동)
+
 ```bash
-g++ -O2 -std=c++20 main.cpp -o agent
-./agent
+cd engine
+python -m app.worker.loop
 ```
 
-## 게임 프로토콜
-STDIO v1.2 프로토콜 사용. 자세한 내용은 `shared/protocol/stdio_v1.2.md` 참조.
+Server에서 job을 가져와서 실제 게임을 실행합니다.
 
-## 리플레이 형식
-JSONL 형식. 자세한 내용은 `shared/replay_schema/replay_v1.jsonl.md` 참조.
+### 3. 직접 게임 실행
 
-## TODO
-- [ ] 실제 게임 규칙 구현
-- [ ] STDIO 프로토콜 완전 구현
-- [ ] 타임아웃 처리 강화
-- [ ] 보안 샌드박스 (Docker, chroot 등)
-- [ ] 멀티 게임 동시 실행
-- [ ] 메모리 제한 적용
-- [ ] 에러 핸들링 강화
-- [ ] 로깅 및 모니터링
+```bash
+cd engine
+python -m app.game.engine_core <ai_path_a> <ai_path_b>
 
+# 예시
+python -m app.game.engine_core app/sample_ai/goal_seeker.py app/sample_ai/random_walk.py
+```
+
+## 게임 규칙
+
+### STDIO 프로토콜 v1.2
+
+- **READY**: AI 준비 확인 (1초 타임아웃)
+- **BET**: 우선권 베팅 (1초 타임아웃)
+- **GAME_START**: 게임 시작 알림
+- **VIEW**: 관측창 전송 및 행동 요청 (기본 300ms 타임아웃)
+- **RESULT**: 행동 결과 전송
+- **END**: 게임 종료
+
+### 게임 월드
+
+- **맵**: 랜덤 생성, `#`(벽) `.`(빈칸)
+- **목표**: 골에 먼저 도달
+- **이동**: 0=STAY, 1=UP, 2=RIGHT, 3=DOWN, 4=LEFT
+- **충돌**: 우선권에 따라 처리
+- **종료**: 골 도달, 턴 제한, 크래시
+
+### Replay 포맷 v1.0 (JSONL)
+
+- **START**: 맵, 시작 위치, 파라미터
+- **BET**: 베팅 결과, 우선권
+- **TURN**: 각 턴의 행동, 결과, VIEW 패치
+- **END**: 승자, 이유, 턴 수
+
+## TODO (Server 연동)
+
+현재 Worker는 제출 파일 경로를 추론하거나 샘플 AI를 사용합니다.
+
+Server에서 다음 정보를 제공해야 합니다:
+
+1. **Job Claim 응답에 제출 파일 경로 포함**:
+   ```json
+   {
+     "job": {
+       "id": 123,
+       "submission_id": 456,
+       "submission_file_path": "/path/to/main.py",
+       ...
+     }
+   }
+   ```
+
+2. 또는 **별도 API 엔드포인트**:
+   ```
+   GET /api/submissions/{submission_id}/file
+   → file_path 반환
+   ```
+
+## 의존성
+
+```
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+requests==2.31.0
+```
+
+## 개발 노트
+
+- Python 3.10+ 권장
+- AI 프로세스는 별도 subprocess로 실행
+- Timeout은 threading으로 구현
+- C++ 지원 (g++ 필요)
