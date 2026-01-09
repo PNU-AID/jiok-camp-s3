@@ -1,6 +1,6 @@
 """
 Database connection management
-SQLite를 기본으로 사용, 추후 PostgreSQL로 전환 가능
+SQLite와 PostgreSQL 둘 다 지원
 """
 import sqlite3
 import os
@@ -9,8 +9,8 @@ from typing import Optional
 from app.settings import settings
 
 
-class Database:
-    """데이터베이스 연결 관리"""
+class SQLiteDatabase:
+    """SQLite 데이터베이스 연결 관리"""
     
     def __init__(self, db_path: str):
         self.db_path = db_path
@@ -92,6 +92,16 @@ class Database:
             return [dict(row) for row in rows]
 
 
+# DB 타입에 따라 적절한 클래스 선택
+def get_database():
+    """설정에 따라 적절한 DB 인스턴스 반환"""
+    if settings.database_type == "postgresql":
+        from app.database.connection_postgresql import PostgreSQLDatabase
+        return PostgreSQLDatabase(settings.database_url)
+    else:
+        return SQLiteDatabase(settings.database_url)
+
+
 # 전역 DB 인스턴스
-db = Database(settings.database_url)
+db = get_database()
 

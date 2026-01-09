@@ -27,7 +27,10 @@ class Settings(BaseSettings):
     session_samesite: str = "lax"  # "lax" or "strict"
     
     # Database
-    database_url: str = "./data/database.db"  # SQLite
+    database_type: str = "postgresql"  # "postgresql" (권장) or "sqlite" (개발용)
+    database_url: str = "postgresql://aicontest_user:password@localhost:5432/aicontest"
+    # SQLite (개발용): "./data/database.db"
+    # PostgreSQL (프로덕션): "postgresql://user:password@localhost:5432/aicontest"
     
     # File upload
     max_file_size: int = 102400  # 100KB

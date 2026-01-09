@@ -38,15 +38,30 @@ ai-game-contest/
 - Node.js 18+
 - (선택) Docker & Docker Compose
 
-### 1. Server 실행
+### 1. Server 실행 (PostgreSQL)
 
 ```bash
+# 1. PostgreSQL 설치 및 DB 생성 (한 번만)
+sudo -u postgres psql
+CREATE DATABASE aicontest;
+CREATE USER aicontest_user WITH PASSWORD 'password';
+GRANT ALL PRIVILEGES ON DATABASE aicontest TO aicontest_user;
+\q
+
+# 2. 환경 설정
 cd server
+cat > .env << 'EOF'
+DATABASE_TYPE=postgresql
+DATABASE_URL=postgresql://aicontest_user:password@localhost:5432/aicontest
+SESSION_SECRET_KEY=$(openssl rand -hex 32)
+EOF
+
+# 3. 실행
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-자세한 내용: [server/README.md](server/README.md)
+자세한 내용: [server/README.md](server/README.md) | [server/MIGRATION_GUIDE.md](server/MIGRATION_GUIDE.md)
 
 ### 2. Engine 실행
 
@@ -90,7 +105,12 @@ docker-compose up
 ## TODO
 
 ### ✅ 완료
-- [x] DB 스키마 설계 (SQLite)
+- [x] DB 스키마 설계 (SQLite + PostgreSQL)
+  - 팀 중심 구조
+  - 1 Job = 1 Game 명확화
+  - BO3/BOx Matches 지원
+  - ENUM 타입 (PostgreSQL)
+  - Job Queue 설계
 - [x] 세션 쿠키 인증 구현 (bcrypt, HttpOnly)
 
 ### 🚧 진행 중

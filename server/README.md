@@ -19,27 +19,73 @@ AI 게임 대회 플랫폼의 백엔드 API 서버입니다. FastAPI 기반으�
 
 ## 실행 방법
 
-### 1. 의존성 설치
+### 빠른 시작 (PostgreSQL 권장)
+
+**1. PostgreSQL 설치 및 설정**
+
+```bash
+# Ubuntu/Debian
+sudo apt-get install postgresql postgresql-contrib
+
+# macOS
+brew install postgresql@15
+
+# PostgreSQL 접속
+sudo -u postgres psql
+
+# DB 생성
+CREATE DATABASE aicontest;
+CREATE USER aicontest_user WITH PASSWORD 'your_password';
+GRANT ALL PRIVILEGES ON DATABASE aicontest TO aicontest_user;
+\q
+```
+
+**2. 환경 설정**
+
+```bash
+# .env 파일 생성
+cat > .env << 'EOF'
+DATABASE_TYPE=postgresql
+DATABASE_URL=postgresql://aicontest_user:your_password@localhost:5432/aicontest
+SESSION_SECRET_KEY=CHANGE_THIS_TO_RANDOM_KEY
+SESSION_SECURE=false
+EOF
+```
+
+**3. 의존성 설치**
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. 서버 실행
+**4. 서버 실행**
 
 ```bash
-# 개발 모드 (hot reload)
 uvicorn app.main:app --reload --port 8000
-
-# 또는
-python -m uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. API 문서 확인
+스키마가 자동으로 생성됩니다!
 
-서버 실행 후 브라우저에서:
+**5. API 문서 확인**
+
 - Swagger UI: http://localhost:8000/docs
 - ReDoc: http://localhost:8000/redoc
+
+### 개발용 빠른 시작 (SQLite)
+
+PostgreSQL 설정이 어려우면 SQLite로 시작:
+
+```bash
+# .env 파일
+DATABASE_TYPE=sqlite
+DATABASE_URL=./data/database.db
+
+# 실행
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+자세한 마이그레이션 가이드: [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md)
 
 ## API 엔드포인트
 
@@ -117,14 +163,42 @@ DATA_DIR=./data
 
 ### 테스트 계정
 - **관리자**: `admin` / `admin123`
-- **일반 사용자**: `testuser` / `test123`
+- **일반 사용자**: `testuser` / `test123` (팀: TestTeam, 역할: LEADER)
 
 ### 주요 특징
 - bcrypt 비밀번호 해싱
 - HttpOnly 세션 쿠키 (XSS 방어)
 - SameSite 설정 (CSRF 방어)
 - CORS credentials 지원
-- SQLite DB (프로덕션에서는 PostgreSQL 권장)
+- SQLite / PostgreSQL 지원
+
+## 데이터베이스
+
+✅ **SQLite 및 PostgreSQL 완벽 지원**
+
+자세한 내용은 [README_DATABASE.md](./README_DATABASE.md) 참조
+
+### SQLite (기본값 - 개발용)
+```bash
+# .env 또는 설정 없이 바로 실행 가능
+DATABASE_TYPE=sqlite
+DATABASE_URL=./data/database.db
+```
+
+### PostgreSQL (프로덕션 권장)
+```bash
+# .env
+DATABASE_TYPE=postgresql
+DATABASE_URL=postgresql://user:password@localhost:5432/aicontest
+```
+
+### 주요 특징
+- **팀 중심 구조**: 제출은 팀에 귀속, 리더보드는 팀 단위
+- **1 Job = 1 Game**: 명확한 작업 단위
+- **BO3/BOx 지원**: Matches 테이블로 여러 게임 묶음
+- **Job Queue**: Engine이 pull하는 방식
+- **ENUM 타입**: PostgreSQL에서 타입 안정성
+- **JSONB**: 유연한 params/stats 저장
 
 ## TODO
 - [x] DB 스키마 설계 (✅ SQLite)
