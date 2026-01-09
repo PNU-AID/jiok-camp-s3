@@ -16,11 +16,11 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS 설정
+# CORS 설정 (세션 쿠키 사용을 위해 credentials=True 필수)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.allowed_origins,
-    allow_credentials=True,
+    allow_origins=settings.allowed_origins,  # 정확한 origin 지정 (와일드카드 불가)
+    allow_credentials=True,  # 쿠키 전송 허용
     allow_methods=["*"],
     allow_headers=["*"],
 )

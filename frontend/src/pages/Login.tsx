@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { login } from '../api/auth'
-import { setAuthToken } from '../app/auth'
 import Card from '../components/Card'
 
 export default function Login() {
@@ -15,8 +14,8 @@ export default function Login() {
     setError('')
 
     try {
-      const response = await login({ username, password })
-      setAuthToken(response.token)
+      // 세션 쿠키는 서버가 자동으로 설정
+      await login({ username, password })
       navigate('/dashboard')
     } catch (err) {
       setError('로그인 실패: ' + (err as Error).message)

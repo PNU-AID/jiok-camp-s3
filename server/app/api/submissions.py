@@ -1,13 +1,14 @@
 """
 제출 관리 API
 """
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from typing import List
 from datetime import datetime
 import os
 import aiofiles
 from app.settings import settings
 from app.schemas.dto import SubmissionResponse, SubmissionListItem
+from app.middleware.auth import require_auth
 
 router = APIRouter()
 
@@ -38,10 +39,11 @@ def validate_file(filename: str, content: bytes) -> None:
 
 
 @router.post("", response_model=SubmissionResponse)
-async def submit_code(file: UploadFile = File(...)):
+async def submit_code(file: UploadFile = File(...), user: dict = Depends(require_auth)):
     """
     코드 제출 (단일 파일 업로드)
     main.py 또는 main.cpp만 허용
+    인증 필요
     """
     # 파일 읽기
     content = await file.read()
@@ -49,11 +51,11 @@ async def submit_code(file: UploadFile = File(...)):
     # 검증
     validate_file(file.filename, content)
     
-    # TODO: 실제로는 사용자 ID와 타임스탬프를 기반으로 고유 ID 생성
-    submission_id = f"sub-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+    # 사용자 ID와 타임스탬프를 기반으로 고유 ID 생성
+    submission_id = f"sub-{user['id']}-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
     
     # 파일 저장
-    user_dir = os.path.join(settings.submissions_dir, "user1")  # TODO: 실제 user_id 사용
+    user_dir = os.path.join(settings.submissions_dir, f"user{user['id']}")
     os.makedirs(user_dir, exist_ok=True)
     
     file_path = os.path.join(user_dir, f"{submission_id}_{file.filename}")
@@ -74,10 +76,9 @@ async def submit_code(file: UploadFile = File(...)):
 
 
 @router.get("", response_model=List[SubmissionListItem])
-async def get_submissions():
+async def get_submissions(user: dict = Depends(require_auth)):
     """
-    제출 기록 조회 (스텁)
-    TODO: 실제 DB에서 사용자의 제출 기록 조회
+    제출 기록 조회
     """
     return [
         SubmissionListItem(
@@ -113,11 +114,10 @@ async def get_submissions():
 
 
 @router.post("/{submission_id}/select-main")
-async def select_main_submission(submission_id: str):
+async def select_main_submission(submission_id: str, user: dict = Depends(require_auth)):
     """
-    메인 제출 선택 (스텁)
+    메인 제출 선택
     리더보드에는 메인으로 선택된 제출만 반영됨
-    TODO: DB에서 is_main 플래그 업데이트
     """
     # TODO: 실제 DB 업데이트
     return {

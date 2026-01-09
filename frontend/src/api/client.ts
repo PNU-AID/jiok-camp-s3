@@ -1,5 +1,5 @@
 /**
- * API 클라이언트
+ * API 클라이언트 (세션 쿠키 기반)
  */
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
@@ -21,18 +21,20 @@ export async function apiCall<T>(
     ...options?.headers,
   }
   
-  // TODO: 인증 토큰 추가
-  const token = localStorage.getItem('auth_token')
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
-  }
-  
   const response = await fetch(url, {
     ...options,
     headers,
+    credentials: 'include',  // 쿠키 전송 필수 (세션 인증)
   })
   
   if (!response.ok) {
+    // 401 에러 시 로그인 페이지로 리다이렉트
+    if (response.status === 401) {
+      // 로그인 페이지가 아닌 경우에만 리다이렉트
+      if (!window.location.pathname.includes('/login')) {
+        window.location.href = '/login'
+      }
+    }
     throw new Error(`API Error: ${response.status} ${response.statusText}`)
   }
   
@@ -48,21 +50,18 @@ export async function apiUpload(
   const formData = new FormData()
   formData.append('file', file)
   
-  const headers: HeadersInit = {}
-  
-  // TODO: 인증 토큰 추가
-  const token = localStorage.getItem('auth_token')
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
-  }
-  
   const response = await fetch(url, {
     method: 'POST',
-    headers,
     body: formData,
+    credentials: 'include',  // 쿠키 전송 필수 (세션 인증)
   })
   
   if (!response.ok) {
+    if (response.status === 401) {
+      if (!window.location.pathname.includes('/login')) {
+        window.location.href = '/login'
+      }
+    }
     throw new Error(`Upload Error: ${response.status} ${response.statusText}`)
   }
   

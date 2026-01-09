@@ -109,13 +109,31 @@ MAX_FILE_SIZE=102400
 DATA_DIR=./data
 ```
 
+## 인증 시스템
+
+✅ **세션 쿠키 기반 인증 구현 완료**
+
+자세한 내용은 [README_AUTH.md](./README_AUTH.md) 참조
+
+### 테스트 계정
+- **관리자**: `admin` / `admin123`
+- **일반 사용자**: `testuser` / `test123`
+
+### 주요 특징
+- bcrypt 비밀번호 해싱
+- HttpOnly 세션 쿠키 (XSS 방어)
+- SameSite 설정 (CSRF 방어)
+- CORS credentials 지원
+- SQLite DB (프로덕션에서는 PostgreSQL 권장)
+
 ## TODO
-- [ ] DB 스키마 설계 및 ORM 연동 (SQLAlchemy)
-- [ ] 실제 JWT 인증 구현
+- [x] DB 스키마 설계 (✅ SQLite)
+- [x] 세션 쿠키 인증 구현 (✅ 완료)
 - [ ] Redis 기반 Job Queue 구현
 - [ ] Engine 서버와 통신 연동
-- [ ] Rate Limiting 실제 구현
+- [ ] Rate Limiting 실제 구현 (로그인 제한 등)
 - [ ] 파일 저장소를 S3로 확장
 - [ ] 테스트 코드 작성
 - [ ] 로깅 및 모니터링
+- [ ] PostgreSQL 마이그레이션 (프로덕션)
 

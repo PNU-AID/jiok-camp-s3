@@ -88,15 +88,23 @@ docker-compose up
 - `docs/`: 게임 규칙, 토너먼트 규칙, 코드 규칙, 프로토콜 등
 
 ## TODO
-- [ ] DB 스키마 설계 및 마이그레이션 (PostgreSQL 또는 SQLite)
-- [ ] 실제 인증 구현 (JWT, OAuth 등)
+
+### ✅ 완료
+- [x] DB 스키마 설계 (SQLite)
+- [x] 세션 쿠키 인증 구현 (bcrypt, HttpOnly)
+
+### 🚧 진행 중
 - [ ] Job Queue 구현 (Redis + Celery 또는 RabbitMQ)
 - [ ] Server ↔ Engine 간 작업 연동
 - [ ] 실제 게임 프로토콜 구현 (STDIO v1.2)
 - [ ] 리플레이 뷰어 완성
+
+### 📋 계획
+- [ ] Rate Limiting 실제 구현
 - [ ] Docker 이미지 빌드 및 배포 설정
 - [ ] CI/CD 파이프라인 구성
-- [ ] 보안 강화 (rate limiting, input validation 등)
+- [ ] PostgreSQL 마이그레이션 (프로덕션)
+- [ ] 보안 강화 (input validation, 샌드박스 등)
 - [ ] 모니터링 및 로깅
 
 ## 라이선스

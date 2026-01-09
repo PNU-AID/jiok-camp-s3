@@ -3,6 +3,7 @@ Application settings
 """
 from pydantic_settings import BaseSettings
 from typing import List
+import os
 
 
 class Settings(BaseSettings):
@@ -18,6 +19,16 @@ class Settings(BaseSettings):
         "http://localhost:3000",
     ]
     
+    # Session
+    session_secret_key: str = "your-secret-key-change-this-in-production"
+    session_cookie_name: str = "ai_contest_session"
+    session_max_age: int = 7 * 24 * 60 * 60  # 7일 (초 단위)
+    session_secure: bool = False  # 개발 환경에서는 False, 프로덕션에서는 True
+    session_samesite: str = "lax"  # "lax" or "strict"
+    
+    # Database
+    database_url: str = "./data/database.db"  # SQLite
+    
     # File upload
     max_file_size: int = 102400  # 100KB
     allowed_extensions: List[str] = [".py", ".cpp"]
@@ -27,8 +38,9 @@ class Settings(BaseSettings):
     submissions_dir: str = "./data/submissions"
     replays_dir: str = "./data/replays"
     
-    # Rate limiting (TODO: implement with Redis)
+    # Rate limiting
     max_submissions_per_day: int = 50
+    max_login_attempts: int = 5
     
     class Config:
         env_file = ".env"

@@ -1,12 +1,17 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { clearAuthToken } from '../app/auth'
+import { logout } from '../api/auth'
 
 export default function Nav() {
   const navigate = useNavigate()
 
-  const handleLogout = () => {
-    clearAuthToken()
-    navigate('/login')
+  const handleLogout = async () => {
+    try {
+      await logout()
+      navigate('/login')
+    } catch (err) {
+      console.error('Logout failed:', err)
+      navigate('/login')
+    }
   }
 
   return (
