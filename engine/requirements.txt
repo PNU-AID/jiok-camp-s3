@@ -3,3 +3,8 @@ uvicorn[standard]==0.30.0
 aiofiles==24.1.0
 requests==2.32.3
 
+# Visualization (optional, for visualize_replay.py)
+numpy>=1.24.0
+matplotlib>=3.7.0
+pillow>=10.0.0  # For GIF animation export
+

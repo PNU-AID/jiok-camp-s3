@@ -38,6 +38,29 @@ python test_local_game.py
 
 `goal_seeker.py` vs `random_walk.py` 대결을 실행하고 결과를 출력합니다.
 
+### 1-1. Replay 시각화
+
+게임이 끝난 후 생성된 `replay.jsonl`을 시각화:
+
+```bash
+# 정적 플롯 (맵 + 경로, 거리 그래프)
+python visualize_replay.py data/replays/job_99999/replay.jsonl
+
+# 애니메이션 (인터랙티브)
+python visualize_replay.py data/replays/job_99999/replay.jsonl --animate
+
+# GIF 저장
+python visualize_replay.py data/replays/job_99999/replay.jsonl --save-gif output.gif
+
+# MP4 저장 (ffmpeg 필요)
+python visualize_replay.py data/replays/job_99999/replay.jsonl --save-mp4 output.mp4 --fps 10
+```
+
+**요구사항**: `numpy`, `matplotlib`, `pillow` (GIF용)
+```bash
+pip install numpy matplotlib pillow
+```
+
 ### 2. Worker 실행 (Server 연동)
 
 ```bash
