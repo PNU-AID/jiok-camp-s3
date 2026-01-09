@@ -112,6 +112,7 @@ def plot_static(game):
     pos_b = game["pos_b"]
     end = game["end"]
     start = game["start"]
+    vision_r = start.get("vision_r", 2)
     
     fig, axes = plt.subplots(1, 2, figsize=(15, 7))
     
@@ -125,6 +126,25 @@ def plot_static(game):
     ax1.plot(pos_b[:, 0], pos_b[:, 1], linewidth=2.5, color="red", alpha=0.7, label="Path B")
     ax1.scatter([pos_a[-1, 0]], [pos_a[-1, 1]], marker="o", s=150, c="darkblue", edgecolors="yellow", linewidths=2, label="End A", zorder=8)
     ax1.scatter([pos_b[-1, 0]], [pos_b[-1, 1]], marker="s", s=150, c="darkred", edgecolors="yellow", linewidths=2, label="End B", zorder=8)
+    
+    # 최종 위치에서의 관측 범위 표시
+    from matplotlib.patches import Rectangle
+    final_a_x, final_a_y = pos_a[-1]
+    final_b_x, final_b_y = pos_b[-1]
+    
+    vision_rect_a = Rectangle(
+        (final_a_x - vision_r - 0.5, final_a_y - vision_r - 0.5),
+        2 * vision_r + 1, 2 * vision_r + 1,
+        linewidth=2, edgecolor="blue", facecolor="none", linestyle="--", alpha=0.7, label=f"Vision A (r={vision_r})"
+    )
+    vision_rect_b = Rectangle(
+        (final_b_x - vision_r - 0.5, final_b_y - vision_r - 0.5),
+        2 * vision_r + 1, 2 * vision_r + 1,
+        linewidth=2, edgecolor="red", facecolor="none", linestyle="--", alpha=0.7, label=f"Vision B (r={vision_r})"
+    )
+    ax1.add_patch(vision_rect_a)
+    ax1.add_patch(vision_rect_b)
+    
     ax1.set_title(f'Game {start.get("game_no")} | Winner: {end["winner"]} ({end["reason"]})', fontsize=14, fontweight="bold")
     ax1.set_xlim(-0.5, w - 0.5)
     ax1.set_ylim(h - 0.5, -0.5)
@@ -183,7 +203,7 @@ def plot_static(game):
 
 def animate_game(game, save_path=None, fps=5):
     """
-    턴별 애니메이션
+    턴별 애니메이션 (관측 범위 포함)
     save_path:
       - None: 화면에만 표시
       - "out.gif": GIF 저장 (pillow 필요)
@@ -200,10 +220,16 @@ def animate_game(game, save_path=None, fps=5):
     act_b = game["act_b"]
     res_a = game["res_a"]
     res_b = game["res_b"]
+    turns = game["turns"]
+    vision_r = start.get("vision_r", 2)
     
     n_frames = len(pos_a)  # 초기 위치 포함
     
-    fig, ax = plt.subplots(figsize=(9, 9))
+    # 메인 맵 + VIEW 패치 표시
+    fig = plt.figure(figsize=(16, 7))
+    
+    # 왼쪽: 전체 맵
+    ax = fig.add_subplot(1, 3, 1)
     ax.imshow(walls, cmap="gray", interpolation="nearest")
     ax.set_xlim(-0.5, w - 0.5)
     ax.set_ylim(h - 0.5, -0.5)
@@ -222,20 +248,95 @@ def animate_game(game, save_path=None, fps=5):
     scat_a = ax.scatter([], [], marker="o", s=150, c="blue", edgecolors="yellow", linewidths=2, label="A", zorder=8)
     scat_b = ax.scatter([], [], marker="s", s=150, c="red", edgecolors="yellow", linewidths=2, label="B", zorder=8)
     
+    # 관측 범위 (동적)
+    from matplotlib.patches import Rectangle
+    vision_rect_a = Rectangle((0, 0), 1, 1, linewidth=2, edgecolor="blue", facecolor="blue", alpha=0.15, linestyle="--")
+    vision_rect_b = Rectangle((0, 0), 1, 1, linewidth=2, edgecolor="red", facecolor="red", alpha=0.15, linestyle="--")
+    ax.add_patch(vision_rect_a)
+    ax.add_patch(vision_rect_b)
+    
     # 타이틀 (동적)
     title = ax.text(
         0.5, 1.02, "",
         transform=ax.transAxes,
         ha="center", va="bottom",
-        fontsize=12, fontweight="bold"
+        fontsize=11, fontweight="bold"
     )
     
-    ax.legend(loc="upper right", fontsize=10)
-    ax.set_xlabel("X", fontsize=11)
-    ax.set_ylabel("Y", fontsize=11)
+    ax.legend(loc="upper right", fontsize=9)
+    ax.set_xlabel("X", fontsize=10)
+    ax.set_ylabel("Y", fontsize=10)
+    ax.set_title("Game Map (Full View)", fontsize=11, fontweight="bold")
+    
+    # 가운데: Player A의 VIEW
+    ax_view_a = fig.add_subplot(1, 3, 2)
+    ax_view_a.set_title("Player A's View (What A Sees)", fontsize=11, fontweight="bold", color="blue")
+    size = 2 * vision_r + 1
+    view_img_a = ax_view_a.imshow(np.ones((size, size)) * 0.5, cmap="gray", interpolation="nearest", vmin=0, vmax=1)
+    ax_view_a.set_xticks(range(size))
+    ax_view_a.set_yticks(range(size))
+    ax_view_a.grid(True, linewidth=0.5, alpha=0.3, color="blue")
+    ax_view_a.set_aspect("equal")
+    
+    # 오른쪽: Player B의 VIEW
+    ax_view_b = fig.add_subplot(1, 3, 3)
+    ax_view_b.set_title("Player B's View (What B Sees)", fontsize=11, fontweight="bold", color="red")
+    view_img_b = ax_view_b.imshow(np.ones((size, size)) * 0.5, cmap="gray", interpolation="nearest", vmin=0, vmax=1)
+    ax_view_b.set_xticks(range(size))
+    ax_view_b.set_yticks(range(size))
+    ax_view_b.grid(True, linewidth=0.5, alpha=0.3, color="red")
+    ax_view_b.set_aspect("equal")
+    
+    # VIEW 패치에 텍스트 오버레이 (문자 표시용)
+    view_texts_a = []
+    view_texts_b = []
+    for y in range(size):
+        for x in range(size):
+            txt_a = ax_view_a.text(x, y, "", ha="center", va="center", fontsize=8, fontweight="bold", color="white")
+            txt_b = ax_view_b.text(x, y, "", ha="center", va="center", fontsize=8, fontweight="bold", color="white")
+            view_texts_a.append(txt_a)
+            view_texts_b.append(txt_b)
     
     action_names = {0: "STAY", 1: "UP", 2: "RIGHT", 3: "DOWN", 4: "LEFT"}
     result_names = {0: "TIMEOUT", 1: "OK", 2: "WALL", 3: "COLLISION", 4: "PRIORITY_WIN"}
+    
+    def view_to_array(view_lines):
+        """VIEW 문자열 리스트를 numpy 배열로 변환"""
+        arr = np.zeros((len(view_lines), len(view_lines[0])), dtype=float)
+        for y, line in enumerate(view_lines):
+            for x, ch in enumerate(line):
+                if ch == '#':
+                    arr[y, x] = 0.0  # 벽 (검정)
+                elif ch == '.':
+                    arr[y, x] = 1.0  # 빈칸 (흰색)
+                elif ch == 'S':
+                    arr[y, x] = 0.5  # 본인 (회색)
+                elif ch == 'E':
+                    arr[y, x] = 0.3  # 적 (어두운 회색)
+                elif ch == 'G':
+                    arr[y, x] = 0.9  # 골 (밝은 회색)
+                else:
+                    arr[y, x] = 1.0
+        return arr
+    
+    def update_view_texts(view_lines, text_objects):
+        """VIEW 패치에 문자 오버레이"""
+        idx = 0
+        for y, line in enumerate(view_lines):
+            for x, ch in enumerate(line):
+                text_objects[idx].set_text(ch)
+                # 색상 설정
+                if ch == '#':
+                    text_objects[idx].set_color('white')
+                elif ch == 'S':
+                    text_objects[idx].set_color('yellow')
+                elif ch == 'E':
+                    text_objects[idx].set_color('red')
+                elif ch == 'G':
+                    text_objects[idx].set_color('gold')
+                else:
+                    text_objects[idx].set_color('black')
+                idx += 1
     
     def update(frame):
         # 경로
@@ -243,8 +344,43 @@ def animate_game(game, save_path=None, fps=5):
         line_b.set_data(pos_b[: frame + 1, 0], pos_b[: frame + 1, 1])
         
         # 현재 위치
-        scat_a.set_offsets([pos_a[frame, 0], pos_a[frame, 1]])
-        scat_b.set_offsets([pos_b[frame, 0], pos_b[frame, 1]])
+        curr_a_x, curr_a_y = pos_a[frame]
+        curr_b_x, curr_b_y = pos_b[frame]
+        scat_a.set_offsets([curr_a_x, curr_a_y])
+        scat_b.set_offsets([curr_b_x, curr_b_y])
+        
+        # 관측 범위 업데이트
+        vision_rect_a.set_xy((curr_a_x - vision_r - 0.5, curr_a_y - vision_r - 0.5))
+        vision_rect_a.set_width(2 * vision_r + 1)
+        vision_rect_a.set_height(2 * vision_r + 1)
+        
+        vision_rect_b.set_xy((curr_b_x - vision_r - 0.5, curr_b_y - vision_r - 0.5))
+        vision_rect_b.set_width(2 * vision_r + 1)
+        vision_rect_b.set_height(2 * vision_r + 1)
+        
+        # VIEW 패치 업데이트
+        if frame > 0 and frame - 1 < len(turns):
+            turn_event = turns[frame - 1]
+            view_a_lines = turn_event["a"]["view"]
+            view_b_lines = turn_event["b"]["view"]
+            
+            # 이미지 업데이트
+            view_img_a.set_data(view_to_array(view_a_lines))
+            view_img_b.set_data(view_to_array(view_b_lines))
+            
+            # 텍스트 오버레이 업데이트
+            update_view_texts(view_a_lines, view_texts_a)
+            update_view_texts(view_b_lines, view_texts_b)
+        else:
+            # 초기 프레임 (턴 0)
+            empty_view = [['.' for _ in range(2*vision_r+1)] for _ in range(2*vision_r+1)]
+            empty_view[vision_r][vision_r] = 'S'  # 중앙에 본인
+            empty_view_lines = [''.join(row) for row in empty_view]
+            
+            view_img_a.set_data(view_to_array(empty_view_lines))
+            view_img_b.set_data(view_to_array(empty_view_lines))
+            update_view_texts(empty_view_lines, view_texts_a)
+            update_view_texts(empty_view_lines, view_texts_b)
         
         # 타이틀
         if frame == 0:
@@ -263,8 +399,11 @@ def animate_game(game, save_path=None, fps=5):
         
         title.set_text(f'Game {start.get("game_no")} | {end["winner"]} ({end["reason"]})\n{info}')
         
-        return line_a, line_b, scat_a, scat_b, title
+        # 모든 업데이트된 객체 반환
+        return (line_a, line_b, scat_a, scat_b, vision_rect_a, vision_rect_b, title, 
+                view_img_a, view_img_b) + tuple(view_texts_a) + tuple(view_texts_b)
     
+    plt.tight_layout()
     anim = FuncAnimation(fig, update, frames=n_frames, interval=1000 / fps, blit=False)
     
     if save_path:
