@@ -24,56 +24,58 @@ ai-game-contest/
 ### 2. Engine (시뮬레이션/채점 서버)
 - **기술 스택**: FastAPI, Python 3.11+
 - **역할**: 제출 코드 빌드/실행, 게임 시뮬레이션, 리플레이 생성
-- **포트**: 8001 (기본값)
+- **포트**: 8001 (API), Worker는 백그라운드 프로세스
+- **게임 규칙**: STDIO v1.2 프로토콜, Replay v1.0 JSONL 포맷
 
 ### 3. Frontend (프론트엔드)
 - **기술 스택**: React, Vite, TypeScript
 - **역할**: 사용자 인터페이스, 대시보드, 리플레이 뷰어
 - **포트**: 5173 (기본값)
 
-## 로컬 실행 방법
+## 로컬 실행 방법 (MVP)
+
+**주의**: MVP는 JSON 파일 기반으로 동작합니다. PostgreSQL 설정 불필요!
 
 ### 사전 요구사항
 - Python 3.11+
 - Node.js 18+
-- (선택) Docker & Docker Compose
 
-### 1. Server 실행 (PostgreSQL)
+### 실행 순서
+
+#### 1. Server 실행
 
 ```bash
-# 1. PostgreSQL 설치 및 DB 생성 (한 번만)
-sudo -u postgres psql
-CREATE DATABASE aicontest;
-CREATE USER aicontest_user WITH PASSWORD 'password';
-GRANT ALL PRIVILEGES ON DATABASE aicontest TO aicontest_user;
-\q
-
-# 2. 환경 설정
 cd server
-cat > .env << 'EOF'
-DATABASE_TYPE=postgresql
-DATABASE_URL=postgresql://aicontest_user:password@localhost:5432/aicontest
-SESSION_SECRET_KEY=$(openssl rand -hex 32)
-EOF
-
-# 3. 실행
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
-자세한 내용: [server/README.md](server/README.md) | [server/MIGRATION_GUIDE.md](server/MIGRATION_GUIDE.md)
+Server: http://127.0.0.1:8000
+API Docs: http://127.0.0.1:8000/docs
 
-### 2. Engine 실행
+#### 2. Engine API 실행 (별도 터미널)
 
 ```bash
 cd engine
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8001
+python -m uvicorn app.main:app --reload --port 8001
 ```
 
-자세한 내용: [engine/README.md](engine/README.md)
+Engine: http://127.0.0.1:8001
 
-### 3. Frontend 실행
+#### 3. Engine Worker 실행 (별도 터미널)
+
+```bash
+cd engine
+python -m app.worker.loop
+```
+
+Worker가 1초마다 server에서 job을 가져와 **실제 게임**을 실행합니다.
+- AI 프로세스를 subprocess로 실행
+- STDIO 프로토콜로 통신
+- Replay JSONL 생성 및 업로드
+
+#### 4. Frontend 실행 (별도 터미널)
 
 ```bash
 cd frontend
@@ -81,7 +83,42 @@ npm install
 npm run dev
 ```
 
-자세한 내용: [frontend/README.md](frontend/README.md)
+Frontend: http://127.0.0.1:5173
+
+**로그인**: admin / admin
+
+### MVP 사용 시나리오
+
+1. 브라우저에서 http://127.0.0.1:5173 접속
+2. admin/admin으로 로그인
+3. `/submissions`에서 main.py 또는 main.cpp 업로드
+4. Engine worker가 자동으로 job 처리 (콘솔 확인)
+   - 제출 코드 vs 샘플 AI (random_walk.py) 대결
+   - 실제 게임 진행 (맵 생성, STDIO 통신, 턴 처리)
+   - Replay JSONL 생성
+5. `/dashboard`에서 게임 결과 확인
+6. "리플레이 보기"를 클릭하여 replay.jsonl 확인
+   - START: 맵, 시작 위치
+   - BET: 우선권 베팅 결과
+   - TURN: 각 턴의 행동, 결과, VIEW 패치
+   - END: 승자, 이유, 턴 수
+
+자세한 내용: [server/README.md](server/README.md) | [engine/README.md](engine/README.md) | [frontend/README.md](frontend/README.md)
+
+### 로컬 게임 테스트 (Engine 단독)
+
+샘플 AI끼리 대결시켜서 엔진 동작 확인:
+
+```bash
+cd engine
+python test_local_game.py
+```
+
+또는 직접 AI 파일 지정:
+
+```bash
+python -m app.game.engine_core app/sample_ai/goal_seeker.py app/sample_ai/random_walk.py
+```
 
 ### Docker Compose로 전체 실행 (TODO)
 

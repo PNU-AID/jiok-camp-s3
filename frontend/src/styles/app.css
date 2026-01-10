@@ -15,6 +15,69 @@ body {
   color: #333;
 }
 
+/* Badge 스타일 추가 */
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge-win {
+  background-color: #d5f4e6;
+  color: #27ae60;
+}
+
+.badge-lose {
+  background-color: #fadbd8;
+  color: #e74c3c;
+}
+
+.badge-draw {
+  background-color: #e0e0e0;
+  color: #7f8c8d;
+}
+
+/* 버튼 크기 */
+.btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* Replay 컨텐츠 */
+.replay-content {
+  background-color: #f8f9fa;
+  padding: 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+/* Actions */
+.actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 1rem;
+}
+
+/* Upload form */
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.file-name {
+  margin-top: 0.5rem;
+  color: #7f8c8d;
+  font-size: 0.875rem;
+}
+
 .app {
   min-height: 100vh;
   display: flex;

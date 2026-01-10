@@ -1,12 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { logout } from '../api/auth'
 
 export default function Nav() {
   const navigate = useNavigate()
 
   const handleLogout = async () => {
     try {
-      await logout()
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      })
       navigate('/login')
     } catch (err) {
       console.error('Logout failed:', err)
@@ -17,7 +19,7 @@ export default function Nav() {
   return (
     <nav className="nav">
       <div className="nav-brand">
-        <Link to="/">AI Game Contest</Link>
+        <Link to="/">AI Game Contest (MVP)</Link>
       </div>
       <ul className="nav-links">
         <li>
@@ -25,15 +27,6 @@ export default function Nav() {
         </li>
         <li>
           <Link to="/submissions">제출</Link>
-        </li>
-        <li>
-          <Link to="/leaderboard">리더보드</Link>
-        </li>
-        <li>
-          <Link to="/me">마이페이지</Link>
-        </li>
-        <li>
-          <Link to="/docs/problem">문서</Link>
         </li>
         <li>
           <button onClick={handleLogout} className="btn-link">

@@ -1,44 +1,99 @@
-import Card from '../components/Card'
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+
+interface Game {
+  id: number
+  submission_id: number
+  result: string
+  turns: number
+  created_at: string
+}
 
 export default function Dashboard() {
+  const [games, setGames] = useState<Game[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadGames()
+  }, [])
+
+  const loadGames = async () => {
+    try {
+      const response = await fetch('/api/games', {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+        },
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        setGames(data)
+      } else if (response.status === 401) {
+        console.error('Not authenticated - redirecting to login')
+        window.location.href = '/login'
+      }
+    } catch (err) {
+      console.error('Failed to load games:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className="dashboard">
       <h1>대시보드</h1>
-      
-      <div className="dashboard-grid">
-        <Card title="내 순위">
-          <div className="stat">
-            <div className="stat-value">5위</div>
-            <div className="stat-label">리더보드</div>
-          </div>
-        </Card>
 
-        <Card title="제출 현황">
-          <div className="stat">
-            <div className="stat-value">12회</div>
-            <div className="stat-label">총 제출</div>
-          </div>
-        </Card>
-
-        <Card title="전적">
-          <div className="stat">
-            <div className="stat-value">15승 3패</div>
-            <div className="stat-label">승률 83.3%</div>
-          </div>
-        </Card>
-
-        <Card title="점수">
-          <div className="stat">
-            <div className="stat-value">1250.5</div>
-            <div className="stat-label">현재 점수</div>
-          </div>
-        </Card>
+      <div className="card">
+        <div className="card-header">최근 게임</div>
+        <div className="card-body">
+          {loading ? (
+            <p>로딩 중...</p>
+          ) : games.length === 0 ? (
+            <p>아직 게임이 없습니다. 먼저 제출을 해보세요!</p>
+          ) : (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>게임 ID</th>
+                  <th>제출 ID</th>
+                  <th>결과</th>
+                  <th>턴 수</th>
+                  <th>생성 시각</th>
+                  <th>액션</th>
+                </tr>
+              </thead>
+              <tbody>
+                {games.map((game) => (
+                  <tr key={game.id}>
+                    <td>{game.id}</td>
+                    <td>{game.submission_id}</td>
+                    <td>
+                      <span className={`badge badge-${game.result.toLowerCase()}`}>
+                        {game.result}
+                      </span>
+                    </td>
+                    <td>{game.turns}</td>
+                    <td>{new Date(game.created_at).toLocaleString()}</td>
+                    <td>
+                      <Link to={`/replay/${game.id}`} className="btn btn-sm">
+                        리플레이 보기
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
 
-      <Card title="최근 경기">
-        <p>최근 경기 목록 (TODO)</p>
-      </Card>
+      <div className="actions">
+        <Link to="/submissions" className="btn btn-primary">
+          제출 페이지로 이동
+        </Link>
+      </div>
     </div>
   )
 }
-

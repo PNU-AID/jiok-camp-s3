@@ -1,10 +1,9 @@
 """
-Engine settings
+Engine settings (MVP - 간단한 설정)
 """
-from pydantic_settings import BaseSettings
+import os
 
-
-class Settings(BaseSettings):
+class Settings:
     """Engine settings"""
     
     # Server
@@ -17,12 +16,12 @@ class Settings(BaseSettings):
     cpp_flags: str = "-O2 -std=c++20"
     
     # Timeouts
-    compile_timeout: int = 30  # seconds
-    turn_timeout: float = 1.0  # seconds
-    game_timeout: int = 300  # seconds (5 minutes)
+    compile_timeout: int = 30
+    turn_timeout: float = 1.0
+    game_timeout: int = 300
     
     # Limits
-    max_memory: int = 512 * 1024 * 1024  # 512MB
+    max_memory: int = 512 * 1024 * 1024
     max_turns: int = 100
     
     # Directories
@@ -34,10 +33,6 @@ class Settings(BaseSettings):
     map_width: int = 10
     map_height: int = 10
     initial_hp: int = 100
-    
-    class Config:
-        env_file = ".env"
-
 
 settings = Settings()
 

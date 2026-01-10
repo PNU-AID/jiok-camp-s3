@@ -1,112 +1,91 @@
 """
-리플레이 작성 (JSONL 형식)
+Replay JSONL 작성기
 """
 import json
 import os
-from datetime import datetime
-from typing import List
-from app.game.rules import GameState
+from typing import Any, Dict, List
 
 
 class ReplayWriter:
-    """리플레이 작성기"""
+    """Replay v1.0 JSONL 작성"""
     
-    def __init__(self, game_id: str):
-        self.game_id = game_id
-        self.events: List[dict] = []
-    
-    def _add_event(self, event: dict):
-        """이벤트 추가 (타임스탬프 자동 추가)"""
-        event["timestamp"] = datetime.utcnow().isoformat() + "Z"
-        self.events.append(event)
-    
-    def write_game_init(self, game_state: GameState):
-        """GAME_INIT 이벤트"""
-        self._add_event({
-            "event": "GAME_INIT",
-            "game_id": self.game_id,
-            "players": [
-                {"id": 1, "name": "Agent1", "submission_id": "sub-001"},
-                {"id": 2, "name": "Agent2", "submission_id": "sub-002"}
-            ],
-            "map": {
-                "width": game_state.map_width,
-                "height": game_state.map_height,
-                "tiles": game_state.game_map
-            },
-            "config": {
-                "max_turns": game_state.max_turns,
-                "turn_timeout": 1.0
-            }
-        })
-    
-    def write_turn_start(self, turn: int):
-        """TURN_START 이벤트"""
-        self._add_event({
-            "event": "TURN_START",
-            "turn": turn
-        })
-    
-    def write_action(self, player_id: int, action: str, turn: int, params: dict = None):
-        """ACTION 이벤트"""
-        self._add_event({
-            "event": "ACTION",
-            "turn": turn,
-            "player_id": player_id,
-            "action": action,
-            "params": params or {}
-        })
-    
-    def write_state_update(self, game_state: GameState, turn: int):
-        """STATE_UPDATE 이벤트"""
-        self._add_event({
-            "event": "STATE_UPDATE",
-            "turn": turn,
-            "players": [
-                {
-                    "id": 1,
-                    "hp": game_state.player1_hp,
-                    "position": {"x": game_state.player1_pos[0], "y": game_state.player1_pos[1]}
-                },
-                {
-                    "id": 2,
-                    "hp": game_state.player2_hp,
-                    "position": {"x": game_state.player2_pos[0], "y": game_state.player2_pos[1]}
-                }
-            ]
-        })
-    
-    def write_turn_end(self, turn: int):
-        """TURN_END 이벤트"""
-        self._add_event({
-            "event": "TURN_END",
-            "turn": turn
-        })
-    
-    def write_game_end(self, winner: int, total_turns: int):
-        """GAME_END 이벤트"""
-        result = "WIN" if winner != 0 else "DRAW"
+    def __init__(self, replay_path: str):
+        self.replay_path = replay_path
         
-        self._add_event({
-            "event": "GAME_END",
+        # 디렉토리 생성
+        os.makedirs(os.path.dirname(replay_path), exist_ok=True)
+        
+        # 파일 초기화
+        self.file = open(replay_path, 'w', encoding='utf-8')
+    
+    def write_start(self, seed: int, w: int, h: int, map_grid: List[str],
+                    start_a: List[int], start_b: List[int], goal: List[int],
+                    vision_r: int, turn_limit: int, game_no: int,
+                    budget_a: int, budget_b: int):
+        """START 이벤트"""
+        event = {
+            "v": 1,
+            "type": "START",
+            "seed": seed,
+            "w": w,
+            "h": h,
+            "map": map_grid,
+            "start_a": start_a,
+            "start_b": start_b,
+            "goal": goal,
+            "vision_r": vision_r,
+            "turn_limit": turn_limit,
+            "game_no": game_no,
+            "budget_a": budget_a,
+            "budget_b": budget_b
+        }
+        self.file.write(json.dumps(event) + '\n')
+        self.file.flush()
+    
+    def write_bet(self, bid_a: int, bid_b: int, priority: str, s: int):
+        """BET 이벤트"""
+        event = {
+            "type": "BET",
+            "bid_a": bid_a,
+            "bid_b": bid_b,
+            "priority": priority,
+            "s": s
+        }
+        self.file.write(json.dumps(event) + '\n')
+        self.file.flush()
+    
+    def write_turn(self, t: int, a_data: Dict, b_data: Dict):
+        """
+        TURN 이벤트
+        a_data/b_data: {
+            'action': int,
+            'result_s': int,
+            'pos': [x, y],
+            'timeout': bool,
+            'view': [str, ...]
+        }
+        """
+        event = {
+            "type": "TURN",
+            "t": t,
+            "a": a_data,
+            "b": b_data
+        }
+        self.file.write(json.dumps(event) + '\n')
+        self.file.flush()
+    
+    def write_end(self, winner: str, reason: str, turns: int):
+        """END 이벤트"""
+        event = {
+            "type": "END",
             "winner": winner,
-            "result": result,
-            "total_turns": total_turns
-        })
+            "reason": reason,
+            "turns": turns
+        }
+        self.file.write(json.dumps(event) + '\n')
+        self.file.flush()
     
-    def save(self, replay_dir: str) -> str:
-        """
-        리플레이 저장 (JSONL 형식)
-        
-        Returns:
-            저장된 파일 경로
-        """
-        os.makedirs(replay_dir, exist_ok=True)
-        filepath = os.path.join(replay_dir, f"{self.game_id}.jsonl")
-        
-        with open(filepath, 'w', encoding='utf-8') as f:
-            for event in self.events:
-                f.write(json.dumps(event) + "\n")
-        
-        return filepath
-
+    def close(self):
+        """파일 닫기"""
+        if self.file:
+            self.file.close()
